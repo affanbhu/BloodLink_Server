@@ -346,3 +346,76 @@ export async function deleteDonationRequest(
     });
   }
 }
+export async function acceptDonationRequest(
+  req: Request,
+  res: Response
+) {
+  try {
+    const user = res.locals.user as {
+      id: string;
+      name: string;
+      email: string;
+      role?: string;
+      status?: string;
+    };
+
+    const { ObjectId } = await import("mongodb");
+    const requestId = String(req.params.id);
+
+    if (!ObjectId.isValid(requestId)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid donation request ID",
+      });
+      return;
+    }
+
+    if (user.status === "blocked") {
+      res.status(403).json({
+        success: false,
+        message: "Blocked users cannot accept requests",
+      });
+      return;
+    }
+
+    const result = await getDB()
+      .collection<DonationRequest>(DONATION_REQUESTS_COLLECTION)
+      .updateOne(
+        {
+          _id: new ObjectId(requestId),
+          status: "pending",
+          requesterId: { $ne: user.id },
+        },
+        {
+          $set: {
+            status: "inprogress",
+            donorId: user.id,
+            donorName: user.name,
+            donorEmail: user.email,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+    if (result.matchedCount === 0) {
+      res.status(404).json({
+        success: false,
+        message:
+          "Pending request not found or you cannot accept your own request",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Donation request accepted successfully",
+    });
+  } catch (error) {
+    console.error("Accept donation request error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to accept donation request",
+    });
+  }
+}
