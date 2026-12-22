@@ -1,3 +1,4 @@
+
 import "dotenv/config";
 import { MongoClient, Db } from "mongodb";
 
@@ -35,4 +36,8 @@ export function getDB(): Db {
   }
 
   return database;
+}
+
+export function getMongoClient(): MongoClient {
+  return client;
 }
