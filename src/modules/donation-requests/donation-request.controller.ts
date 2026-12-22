@@ -133,3 +133,216 @@ export async function getPendingDonationRequests(
     });
   }
 }
+export async function getMyDonationRequests(
+  req: Request,
+  res: Response
+) {
+  try {
+    const user = res.locals.user as { id: string };
+
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(
+      50,
+      Math.max(1, Number(req.query.limit) || 10)
+    );
+
+    const validStatuses = [
+      "pending",
+      "inprogress",
+      "done",
+      "canceled",
+    ];
+
+    const status = req.query.status?.toString();
+
+    const filter: Record<string, unknown> = {
+      requesterId: user.id,
+    };
+
+    if (status && validStatuses.includes(status)) {
+      filter.status = status;
+    }
+
+    const collection = getDB().collection<DonationRequest>(
+      DONATION_REQUESTS_COLLECTION
+    );
+
+    const [requests, total] = await Promise.all([
+      collection
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .toArray(),
+      collection.countDocuments(filter),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: requests,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    console.error("Get my donation requests error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve your donation requests",
+    });
+  }
+}
+export async function updateDonationRequest(
+  req: Request,
+  res: Response
+) {
+  try {
+    const user = res.locals.user as { id: string };
+    const { ObjectId } = await import("mongodb");
+
+    if (!ObjectId.isValid(String(req.params.id))) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid donation request ID",
+      });
+      return;
+    }
+
+    const allowedFields = [
+      "recipientName",
+      "recipientDistrict",
+      "recipientUpazila",
+      "hospitalName",
+      "fullAddress",
+      "bloodGroup",
+      "donationDate",
+      "donationTime",
+      "requestMessage",
+    ];
+
+    const updates: Record<string, string> = {};
+
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        if (typeof req.body[field] !== "string") {
+          res.status(400).json({
+            success: false,
+            message: `Invalid value for ${field}`,
+          });
+          return;
+        }
+
+        updates[field] = req.body[field].trim();
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      res.status(400).json({
+        success: false,
+        message: "No valid fields provided for update",
+      });
+      return;
+    }
+
+    const validBloodGroups = [
+      "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
+    ];
+
+    if (
+      updates.bloodGroup &&
+      !validBloodGroups.includes(updates.bloodGroup)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid blood group",
+      });
+      return;
+    }
+
+    const result = await getDB()
+      .collection<DonationRequest>(DONATION_REQUESTS_COLLECTION)
+      .updateOne(
+        {
+          _id: new ObjectId(String(req.params.id)),
+          requesterId: user.id,
+          status: "pending",
+        },
+        {
+          $set: {
+            ...updates,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+    if (result.matchedCount === 0) {
+      res.status(404).json({
+        success: false,
+        message: "Pending donation request not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Donation request updated successfully",
+    });
+  } catch (error) {
+    console.error("Update donation request error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to update donation request",
+    });
+  }
+}
+
+export async function deleteDonationRequest(
+  req: Request,
+  res: Response
+) {
+  try {
+    const user = res.locals.user as { id: string };
+    const { ObjectId } = await import("mongodb");
+
+    if (!ObjectId.isValid(String(req.params.id))) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid donation request ID",
+      });
+      return;
+    }
+
+    const result = await getDB()
+      .collection<DonationRequest>(DONATION_REQUESTS_COLLECTION)
+      .deleteOne({
+        _id: new ObjectId(String(req.params.id)),
+        requesterId: user.id,
+        status: "pending",
+      });
+
+    if (result.deletedCount === 0) {
+      res.status(404).json({
+        success: false,
+        message: "Pending donation request not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Donation request deleted successfully",
+    });
+  } catch (error) {
+    console.error("Delete donation request error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to delete donation request",
+    });
+  }
+}
