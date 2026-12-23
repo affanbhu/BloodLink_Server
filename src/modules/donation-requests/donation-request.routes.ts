@@ -6,6 +6,8 @@ import {
   getMyDonationRequests,
   updateDonationRequest,
   deleteDonationRequest,
+  acceptDonationRequest,
+  updateDonationRequestStatus,
 } from "./donation-request.controller.js";
 
 const router = Router();
@@ -18,6 +20,12 @@ router.get("/my-requests", requireAuth, getMyDonationRequests);
 
 // Private: create a request
 router.post("/", requireAuth, createDonationRequest);
+
+// Private: donor accepts a pending request
+router.patch("/:id/accept", requireAuth, acceptDonationRequest);
+
+// Private: requester marks an accepted request done or canceled
+router.patch("/:id/status", requireAuth, updateDonationRequestStatus);
 
 // Private: edit or delete an owned pending request
 router.patch("/:id", requireAuth, updateDonationRequest);

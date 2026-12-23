@@ -419,3 +419,67 @@ export async function acceptDonationRequest(
     });
   }
 }
+export async function updateDonationRequestStatus(
+  req: Request,
+  res: Response
+) {
+  try {
+    const user = res.locals.user as { id: string };
+    const { ObjectId } = await import("mongodb");
+
+    const requestId = String(req.params.id);
+    const { status } = req.body;
+
+    if (!ObjectId.isValid(requestId)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid donation request ID",
+      });
+      return;
+    }
+
+    if (!["done", "canceled"].includes(status)) {
+      res.status(400).json({
+        success: false,
+        message: "Status must be done or canceled",
+      });
+      return;
+    }
+
+    const result = await getDB()
+      .collection<DonationRequest>(DONATION_REQUESTS_COLLECTION)
+      .updateOne(
+        {
+          _id: new ObjectId(requestId),
+          requesterId: user.id,
+          status: "inprogress",
+        },
+        {
+          $set: {
+            status,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+    if (result.matchedCount === 0) {
+      res.status(404).json({
+        success: false,
+        message: "In-progress donation request not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Donation request marked as ${status}`,
+    });
+  } catch (error) {
+    console.error("Update donation request status error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to update donation request status",
+    });
+  }
+}
