@@ -10,6 +10,7 @@ import {
   updateUserRole,
   updateUserStatus,
   searchDonors,
+  getAdminDashboardStats,
 } from "./user.controller.js";
 
 const router = Router();
@@ -19,6 +20,9 @@ router.get("/search-donors", searchDonors);
 
 // Admin-only routes
 router.use(requireAuth, requireAdmin);
+
+// Admin: dashboard statistics
+router.get("/admin/stats", getAdminDashboardStats);
 
 // List and search users
 router.get("/", getAllUsers);

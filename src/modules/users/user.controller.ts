@@ -243,3 +243,63 @@ export async function searchDonors(req: Request, res: Response) {
     });
   }
 }
+
+export async function getAdminDashboardStats(
+  _req: Request,
+  res: Response
+) {
+  try {
+    const db = getDB();
+
+    const usersCollection = db.collection(USERS_COLLECTION);
+    const requestsCollection = db.collection("donationRequests");
+
+    const [
+      totalDonors,
+      totalVolunteers,
+      totalAdmins,
+      blockedUsers,
+      totalRequests,
+      pendingRequests,
+      inProgressRequests,
+      completedRequests,
+      canceledRequests,
+    ] = await Promise.all([
+      usersCollection.countDocuments({ role: "donor" }),
+      usersCollection.countDocuments({ role: "volunteer" }),
+      usersCollection.countDocuments({ role: "admin" }),
+      usersCollection.countDocuments({ status: "blocked" }),
+      requestsCollection.countDocuments(),
+      requestsCollection.countDocuments({ status: "pending" }),
+      requestsCollection.countDocuments({ status: "inprogress" }),
+      requestsCollection.countDocuments({ status: "done" }),
+      requestsCollection.countDocuments({ status: "canceled" }),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        users: {
+          totalDonors,
+          totalVolunteers,
+          totalAdmins,
+          blockedUsers,
+        },
+        donationRequests: {
+          totalRequests,
+          pendingRequests,
+          inProgressRequests,
+          completedRequests,
+          canceledRequests,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Get admin dashboard stats error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve admin dashboard statistics",
+    });
+  }
+}
