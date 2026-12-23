@@ -1,5 +1,10 @@
+
 import { Router } from "express";
-import { requireAuth } from "../../middlewares/auth.middleware.js";
+import {
+  requireAuth,
+  requireAdmin,
+} from "../../middlewares/auth.middleware.js";
+
 import {
   createDonationRequest,
   getPendingDonationRequests,
@@ -8,9 +13,18 @@ import {
   deleteDonationRequest,
   acceptDonationRequest,
   updateDonationRequestStatus,
+  getAllDonationRequests,
 } from "./donation-request.controller.js";
 
 const router = Router();
+
+// Admin: retrieve all donation requests
+router.get(
+  "/admin/all",
+  requireAuth,
+  requireAdmin,
+  getAllDonationRequests
+);
 
 // Public: retrieve pending requests
 router.get("/", getPendingDonationRequests);

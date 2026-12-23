@@ -483,3 +483,65 @@ export async function updateDonationRequestStatus(
     });
   }
 }
+export async function getAllDonationRequests(
+  req: Request,
+  res: Response
+) {
+  try {
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 10));
+    const status = String(req.query.status || "");
+    const search = String(req.query.search || "").trim();
+
+    const validStatuses = ["pending", "inprogress", "done", "canceled"];
+
+    const filter: Record<string, unknown> = {};
+
+    if (status && validStatuses.includes(status)) {
+      filter.status = status;
+    }
+
+    if (search) {
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+      filter.$or = [
+        { recipientName: { $regex: escapedSearch, $options: "i" } },
+        { requesterName: { $regex: escapedSearch, $options: "i" } },
+        { bloodGroup: { $regex: escapedSearch, $options: "i" } },
+      ];
+    }
+
+    const collection = getDB().collection<DonationRequest>(
+      DONATION_REQUESTS_COLLECTION
+    );
+
+    const [requests, total] = await Promise.all([
+      collection
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .toArray(),
+
+      collection.countDocuments(filter),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: requests,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    console.error("Get all donation requests error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve all donation requests",
+    });
+  }
+}
