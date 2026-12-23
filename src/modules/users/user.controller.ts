@@ -166,3 +166,80 @@ export async function updateUserStatus(req: Request, res: Response) {
     });
   }
 }
+
+export async function searchDonors(req: Request, res: Response) {
+  try {
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 10));
+
+    const bloodGroup = String(req.query.bloodGroup || "").trim();
+    const district = String(req.query.district || "").trim();
+    const upazila = String(req.query.upazila || "").trim();
+
+    const validBloodGroups = [
+      "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
+    ];
+
+    if (bloodGroup && !validBloodGroups.includes(bloodGroup)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid blood group",
+      });
+      return;
+    }
+
+    const filter: Record<string, unknown> = {
+      role: "donor",
+      status: "active",
+    };
+
+    if (bloodGroup) filter.bloodGroup = bloodGroup;
+    if (district) {
+      filter.district = { $regex: district.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+    }
+    if (upazila) {
+      filter.upazila = { $regex: upazila.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+    }
+
+    const usersCollection = getDB().collection<ManagedUser>(USERS_COLLECTION);
+
+    const [donors, total] = await Promise.all([
+      usersCollection
+        .find(filter, {
+          projection: {
+            _id: 0,
+            id: 1,
+            name: 1,
+            bloodGroup: 1,
+            district: 1,
+            upazila: 1,
+            image: 1,
+          },
+        })
+        .sort({ name: 1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .toArray(),
+
+      usersCollection.countDocuments(filter),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: donors,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    console.error("Search donors error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to search donors",
+    });
+  }
+}
