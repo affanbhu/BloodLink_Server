@@ -14,6 +14,7 @@ import {
   acceptDonationRequest,
   updateDonationRequestStatus,
   getAllDonationRequests,
+  adminDeleteDonationRequest,
 } from "./donation-request.controller.js";
 
 const router = Router();
@@ -24,6 +25,14 @@ router.get(
   requireAuth,
   requireAdmin,
   getAllDonationRequests
+);
+
+// Admin: delete any donation request
+router.delete(
+  "/admin/:id",
+  requireAuth,
+  requireAdmin,
+  adminDeleteDonationRequest
 );
 
 // Public: retrieve pending requests

@@ -545,3 +545,46 @@ export async function getAllDonationRequests(
     });
   }
 }
+export async function adminDeleteDonationRequest(
+  req: Request,
+  res: Response
+) {
+  try {
+    const { ObjectId } = await import("mongodb");
+    const requestId = String(req.params.id);
+
+    if (!ObjectId.isValid(requestId)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid donation request ID",
+      });
+      return;
+    }
+
+    const result = await getDB()
+      .collection<DonationRequest>(DONATION_REQUESTS_COLLECTION)
+      .deleteOne({
+        _id: new ObjectId(requestId),
+      });
+
+    if (result.deletedCount === 0) {
+      res.status(404).json({
+        success: false,
+        message: "Donation request not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Donation request deleted by admin successfully",
+    });
+  } catch (error) {
+    console.error("Admin delete donation request error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to delete donation request",
+    });
+  }
+}
