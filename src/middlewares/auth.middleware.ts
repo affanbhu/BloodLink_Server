@@ -40,3 +40,21 @@ export async function requireAuth(
     });
   }
 }
+
+export function requireAdmin(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  const user = res.locals.user as { role?: string } | undefined;
+
+  if (!user || user.role !== "admin") {
+    res.status(403).json({
+      success: false,
+      message: "Admin access required",
+    });
+    return;
+  }
+
+  next();
+}

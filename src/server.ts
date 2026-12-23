@@ -5,6 +5,7 @@ import { toNodeHandler } from "better-auth/node";
 import { auth } from "./config/auth.js";
 import { connectDB } from "./config/db.js";
 import donationRequestRoutes from "./modules/donation-requests/donation-request.routes.js";
+import userRoutes from "./modules/users/user.routes.js";
 
 const app = express();
 
@@ -22,6 +23,7 @@ app.use(express.json());
 
 // API routes
 app.use("/api/donation-requests", donationRequestRoutes);
+app.use("/api/users", userRoutes);
 
 app.get("/", (_req, res) => {
   res.status(200).json({
