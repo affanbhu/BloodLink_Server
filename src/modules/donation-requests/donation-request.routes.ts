@@ -15,6 +15,7 @@ import {
   updateDonationRequestStatus,
   getAllDonationRequests,
   adminDeleteDonationRequest,
+  getDonationRequestById,
 } from "./donation-request.controller.js";
 
 const router = Router();
@@ -35,19 +36,22 @@ router.delete(
   adminDeleteDonationRequest
 );
 
-// Public: retrieve pending requests
+// Private: retrieve a single donation request
+router.get("/:id", requireAuth, getDonationRequestById);
+
+// Public: retrieve pending donation requests
 router.get("/", getPendingDonationRequests);
 
 // Private: donor's own requests
 router.get("/my-requests", requireAuth, getMyDonationRequests);
 
-// Private: create a request
+// Private: create a donation request
 router.post("/", requireAuth, createDonationRequest);
 
-// Private: donor accepts a pending request
+// Private: accept a pending donation request
 router.patch("/:id/accept", requireAuth, acceptDonationRequest);
 
-// Private: requester marks an accepted request done or canceled
+// Private: update donation request status
 router.patch("/:id/status", requireAuth, updateDonationRequestStatus);
 
 // Private: edit or delete an owned pending request
