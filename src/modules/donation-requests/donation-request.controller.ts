@@ -28,10 +28,10 @@ export async function createDonationRequest(
       status?: string;
     };
 
-    if (user.status === "blocked") {
+    if (user.status !== "active") {
       res.status(403).json({
         success: false,
-        message: "Blocked users cannot create donation requests",
+        message: "Only active users can create donation requests",
       });
       return;
     }
@@ -370,10 +370,10 @@ export async function acceptDonationRequest(
       return;
     }
 
-    if (user.status === "blocked") {
+    if (user.status !== "active") {
       res.status(403).json({
         success: false,
-        message: "Blocked users cannot accept requests",
+        message: "Only active users can accept donation requests",
       });
       return;
     }
@@ -628,6 +628,66 @@ export async function getDonationRequestById(
     res.status(500).json({
       success: false,
       message: "Failed to retrieve donation request details",
+    });
+  }
+}
+export async function adminUpdateDonationRequestStatus(
+  req: Request,
+  res: Response
+) {
+  try {
+    const { ObjectId } = await import("mongodb");
+    const requestId = String(req.params.id);
+    const { status } = req.body;
+
+    const validStatuses = ["pending", "inprogress", "done", "canceled"];
+
+    if (!ObjectId.isValid(requestId)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid donation request ID",
+      });
+      return;
+    }
+
+    if (!validStatuses.includes(status)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid donation request status",
+      });
+      return;
+    }
+
+    const result = await getDB()
+      .collection<DonationRequest>(DONATION_REQUESTS_COLLECTION)
+      .updateOne(
+        { _id: new ObjectId(requestId) },
+        {
+          $set: {
+            status,
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+    if (result.matchedCount === 0) {
+      res.status(404).json({
+        success: false,
+        message: "Donation request not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Donation request status updated successfully",
+    });
+  } catch (error) {
+    console.error("Admin update donation request status error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to update donation request status",
     });
   }
 }

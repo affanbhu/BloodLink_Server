@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import {
   requireAuth,
@@ -15,20 +14,20 @@ import {
   updateDonationRequestStatus,
   getAllDonationRequests,
   adminDeleteDonationRequest,
+  adminUpdateDonationRequestStatus,
   getDonationRequestById,
 } from "./donation-request.controller.js";
 
 const router = Router();
 
-// Admin: retrieve all donation requests
-router.get(
-  "/admin/all",
+// Admin routes
+router.get("/admin/all", requireAuth, requireAdmin, getAllDonationRequests);
+router.patch(
+  "/admin/:id/status",
   requireAuth,
   requireAdmin,
-  getAllDonationRequests
+  adminUpdateDonationRequestStatus
 );
-
-// Admin: delete any donation request
 router.delete(
   "/admin/:id",
   requireAuth,
@@ -36,26 +35,24 @@ router.delete(
   adminDeleteDonationRequest
 );
 
-// Private: retrieve a single donation request
-router.get("/:id", requireAuth, getDonationRequestById);
-
-// Public: retrieve pending donation requests
-router.get("/", getPendingDonationRequests);
-
-// Private: donor's own requests
+// IMPORTANT: Specific routes must come before /:id
 router.get("/my-requests", requireAuth, getMyDonationRequests);
 
-// Private: create a donation request
+// Public pending requests
+router.get("/", getPendingDonationRequests);
+
+// Individual request details
+router.get("/:id", requireAuth, getDonationRequestById);
+
+// Create a request
 router.post("/", requireAuth, createDonationRequest);
 
-// Private: accept a pending donation request
+// Accept and update requests
 router.patch("/:id/accept", requireAuth, acceptDonationRequest);
-
-// Private: update donation request status
 router.patch("/:id/status", requireAuth, updateDonationRequestStatus);
-
-// Private: edit or delete an owned pending request
 router.patch("/:id", requireAuth, updateDonationRequest);
+
+// Delete a request
 router.delete("/:id", requireAuth, deleteDonationRequest);
 
 export default router;

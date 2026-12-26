@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import {
   requireAuth,
@@ -11,6 +10,8 @@ import {
   updateUserStatus,
   searchDonors,
   getAdminDashboardStats,
+  getMyProfile,
+  updateMyProfile,
 } from "./user.controller.js";
 
 const router = Router();
@@ -18,10 +19,14 @@ const router = Router();
 // Public: search active donors
 router.get("/search-donors", searchDonors);
 
+// Authenticated users: their own profile
+router.get("/me", requireAuth, getMyProfile);
+router.patch("/me", requireAuth, updateMyProfile);
+
 // Admin-only routes
 router.use(requireAuth, requireAdmin);
 
-// Admin: dashboard statistics
+// Admin dashboard statistics
 router.get("/admin/stats", getAdminDashboardStats);
 
 // List and search users

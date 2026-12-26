@@ -303,3 +303,176 @@ export async function getAdminDashboardStats(
     });
   }
 }
+
+// Get the currently authenticated user's own profile
+export async function getMyProfile(_req: Request, res: Response) {
+  try {
+    const currentUser = res.locals.user as { id: string };
+    const userId = currentUser.id;
+
+    const user = await getDB()
+      .collection<ManagedUser>(USERS_COLLECTION)
+      .findOne(
+        { id: userId },
+        {
+          projection: {
+            _id: 0,
+            id: 1,
+            name: 1,
+            email: 1,
+            image: 1,
+            role: 1,
+            status: 1,
+            bloodGroup: 1,
+            district: 1,
+            upazila: 1,
+          },
+        }
+      );
+
+    if (!user) {
+      res.status(404).json({
+        success: false,
+        message: "Profile not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: user,
+    });
+  } catch (error) {
+    console.error("Get my profile error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve your profile",
+    });
+  }
+}
+
+// Update only the editable fields of the currently authenticated user
+export async function updateMyProfile(req: Request, res: Response) {
+  try {
+    const currentUser = res.locals.user as { id: string };
+    const userId = currentUser.id;
+
+    const {
+      name,
+      image,
+      bloodGroup,
+      district,
+      upazila,
+    } = req.body ?? {};
+
+    const validBloodGroups = [
+      "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
+    ];
+
+    if (typeof name !== "string" || !name.trim()) {
+      res.status(400).json({
+        success: false,
+        message: "Name is required",
+      });
+      return;
+    }
+
+    if (name.trim().length > 100) {
+      res.status(400).json({
+        success: false,
+        message: "Name must be 100 characters or fewer",
+      });
+      return;
+    }
+
+    if (bloodGroup && !validBloodGroups.includes(bloodGroup)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid blood group",
+      });
+      return;
+    }
+
+    if (
+      typeof image !== "string" ||
+      (image.trim() !== "" && !image.trim().startsWith("https://"))
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Please provide a valid HTTPS profile image URL",
+      });
+      return;
+    }
+
+    if (
+      typeof district !== "string" ||
+      typeof upazila !== "string" ||
+      !district.trim() ||
+      !upazila.trim()
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "District and upazila are required",
+      });
+      return;
+    }
+
+    const result = await getDB()
+      .collection<ManagedUser>(USERS_COLLECTION)
+      .updateOne(
+        { id: userId },
+        {
+          $set: {
+            name: name.trim(),
+            image: image.trim(),
+            bloodGroup,
+            district: district.trim(),
+            upazila: upazila.trim(),
+            updatedAt: new Date(),
+          },
+        }
+      );
+
+    if (result.matchedCount === 0) {
+      res.status(404).json({
+        success: false,
+        message: "Profile not found",
+      });
+      return;
+    }
+
+    const updatedUser = await getDB()
+      .collection<ManagedUser>(USERS_COLLECTION)
+      .findOne(
+        { id: userId },
+        {
+          projection: {
+            _id: 0,
+            id: 1,
+            name: 1,
+            email: 1,
+            image: 1,
+            role: 1,
+            status: 1,
+            bloodGroup: 1,
+            district: 1,
+            upazila: 1,
+          },
+        }
+      );
+
+    res.status(200).json({
+      success: true,
+      message: "Profile updated successfully",
+      data: updatedUser,
+    });
+  } catch (error) {
+    console.error("Update my profile error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to update your profile",
+    });
+  }
+}
