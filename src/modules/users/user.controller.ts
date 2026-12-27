@@ -333,18 +333,24 @@ export async function getAdminDashboardStats(
 // Get the currently authenticated user's own profile
 export async function getMyProfile(_req: Request, res: Response) {
   try {
-    const currentUser = res.locals.user as { id: string };
-    const userId = currentUser.id;
+    const currentUser = res.locals.user as {
+      id: string;
+      email: string;
+    };
 
-    const users = getDB().collection<ManagedUser & { _id?: string }>(
-      USERS_COLLECTION
-    );
+    const users = getDB().collection<any>(USERS_COLLECTION);
 
     const user = await users.findOne(
-      { $or: [{ _id: userId }, { id: userId }] },
+      {
+        $or: [
+          { _id: currentUser.id },
+          { id: currentUser.id },
+          { email: currentUser.email },
+        ],
+      },
       {
         projection: {
-          _id: 0,
+          _id: 1,
           id: 1,
           name: 1,
           email: 1,
@@ -366,7 +372,15 @@ export async function getMyProfile(_req: Request, res: Response) {
       return;
     }
 
-    res.status(200).json({ success: true, data: user });
+    const { _id, ...profile } = user;
+
+    res.status(200).json({
+      success: true,
+      data: {
+        ...profile,
+        id: profile.id || String(_id),
+      },
+    });
   } catch (error) {
     console.error("Get my profile error:", error);
     res.status(500).json({
