@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { ObjectId } from "mongodb";
 import { getDB } from "../../config/db.js";
 import { USERS_COLLECTION, type ManagedUser } from "./user.model.js";
 
@@ -24,14 +25,13 @@ export async function getAllUsers(req: Request, res: Response) {
       ];
     }
 
-    const usersCollection = getDB().collection<ManagedUser>(USERS_COLLECTION);
+    const usersCollection = getDB().collection<any>(USERS_COLLECTION);
 
     const [users, totalUsers] = await Promise.all([
       usersCollection
         .find(filter, {
           projection: {
-            _id: 0,
-            id: 1,
+            _id: 1,
             name: 1,
             email: 1,
             role: 1,
@@ -53,7 +53,10 @@ export async function getAllUsers(req: Request, res: Response) {
 
     res.status(200).json({
       success: true,
-      data: users as ManagedUser[],
+      data: users.map(({ _id, ...user }) => ({
+        ...user,
+        id: String(_id),
+      })),
       pagination: {
         page,
         limit,
@@ -92,10 +95,15 @@ export async function updateUserRole(req: Request, res: Response) {
       return;
     }
 
+    if (!ObjectId.isValid(userId)) {
+      res.status(400).json({ success: false, message: "Invalid user ID" });
+      return;
+    }
+
     const result = await getDB()
       .collection(USERS_COLLECTION)
       .updateOne(
-        { id: userId },
+        { _id: new ObjectId(userId) },
         { $set: { role, updatedAt: new Date() } }
       );
 
@@ -143,10 +151,15 @@ export async function updateUserStatus(req: Request, res: Response) {
       return;
     }
 
+    if (!ObjectId.isValid(userId)) {
+      res.status(400).json({ success: false, message: "Invalid user ID" });
+      return;
+    }
+
     const result = await getDB()
       .collection(USERS_COLLECTION)
       .updateOne(
-        { id: userId },
+        { _id: new ObjectId(userId) },
         { $set: { status, updatedAt: new Date() } }
       );
 
@@ -206,7 +219,7 @@ export async function searchDonors(req: Request, res: Response) {
       filter.upazila = { $regex: upazila.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
     }
 
-    const usersCollection = getDB().collection<ManagedUser>(USERS_COLLECTION);
+    const usersCollection = getDB().collection<any>(USERS_COLLECTION);
 
     const [donors, total] = await Promise.all([
       usersCollection

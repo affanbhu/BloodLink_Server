@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { auth } from "../config/auth.js";
+import { getDB } from "../config/db.js";
 
 export async function requireAuth(
   req: Request,
@@ -17,9 +18,7 @@ export async function requireAuth(
       }
     }
 
-    const session = await auth.api.getSession({
-      headers,
-    });
+    const session = await auth.api.getSession({ headers });
 
     if (!session) {
       res.status(401).json({
@@ -29,7 +28,31 @@ export async function requireAuth(
       return;
     }
 
-    res.locals.user = session.user;
+    const dbUser = await getDB()
+      .collection<any>("user")
+      .findOne({
+        $or: [
+          { id: session.user.id },
+          { _id: session.user.id },
+          { email: session.user.email },
+        ],
+      });
+
+    if (!dbUser || dbUser.status !== "active") {
+      res.status(403).json({
+        success: false,
+        message: "Your account is blocked or inactive",
+      });
+      return;
+    }
+
+    res.locals.user = {
+      ...session.user,
+      ...dbUser,
+      id: session.user.id,
+      email: session.user.email,
+    };
+
     next();
   } catch (error) {
     console.error("Authentication middleware error:", error);
