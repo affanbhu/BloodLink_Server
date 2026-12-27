@@ -90,3 +90,16 @@ https://blood-link-server-mu.vercel.app/api/health
 ## Project Purpose
 
 BloodLink aims to make blood donor discovery and donation request management more accessible, organized, and efficient.
+## Funding and AI Chatbot
+
+- SSLCOMMERZ sandbox/live payment integration for funding contributions.
+- Gemini-powered AI chatbot for blood donation information.
+
+Additional environment variables:
+
+- `SSLCOMMERZ_STORE_ID` – SSLCOMMERZ store ID.
+- `SSLCOMMERZ_STORE_PASSWORD` – SSLCOMMERZ store password.
+- `SSLCOMMERZ_IS_LIVE` – Set to `false` for sandbox mode or `true` for live mode.
+- `GEMINI_API_KEY` – Google Gemini API key.
+
+Never commit private credentials or `.env` files.
