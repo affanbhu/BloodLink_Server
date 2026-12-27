@@ -10,6 +10,11 @@ export async function getAllUsers(req: Request, res: Response) {
 
     const filter: Record<string, unknown> = {};
 
+    const status = String(req.query.status || "").toLowerCase();
+    if (status === "active" || status === "blocked") {
+      filter.status = status;
+    }
+
     if (search) {
       const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -253,6 +258,7 @@ export async function getAdminDashboardStats(
 
     const usersCollection = db.collection(USERS_COLLECTION);
     const requestsCollection = db.collection("donationRequests");
+    const fundingsCollection = db.collection("fundings");
 
     const [
       totalDonors,
@@ -264,6 +270,7 @@ export async function getAdminDashboardStats(
       inProgressRequests,
       completedRequests,
       canceledRequests,
+      fundingResults,
     ] = await Promise.all([
       usersCollection.countDocuments({ role: "donor" }),
       usersCollection.countDocuments({ role: "volunteer" }),
@@ -274,7 +281,22 @@ export async function getAdminDashboardStats(
       requestsCollection.countDocuments({ status: "inprogress" }),
       requestsCollection.countDocuments({ status: "done" }),
       requestsCollection.countDocuments({ status: "canceled" }),
+      fundingsCollection.aggregate([
+        { $match: { status: "success" } },
+        {
+          $group: {
+            _id: null,
+            totalAmount: { $sum: "$amount" },
+            totalTransactions: { $sum: 1 },
+          },
+        },
+      ]).toArray(),
     ]);
+
+    const fundingStats = fundingResults[0] || {
+      totalAmount: 0,
+      totalTransactions: 0,
+    };
 
     res.status(200).json({
       success: true,
@@ -291,6 +313,10 @@ export async function getAdminDashboardStats(
           inProgressRequests,
           completedRequests,
           canceledRequests,
+        },
+        funding: {
+          totalAmount: fundingStats.totalAmount,
+          totalTransactions: fundingStats.totalTransactions,
         },
       },
     });
