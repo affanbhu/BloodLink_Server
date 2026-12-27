@@ -391,112 +391,83 @@ export async function getMyProfile(_req: Request, res: Response) {
 }
 export async function updateMyProfile(req: Request, res: Response) {
   try {
-    const currentUser = res.locals.user as { id: string };
-    const userId = currentUser.id;
+    const currentUser = res.locals.user as {
+      id: string;
+      email: string;
+    };
 
-    const {
-      name,
-      image,
-      bloodGroup,
-      district,
-      upazila,
-    } = req.body ?? {};
+    const { name, image = "", bloodGroup, district, upazila } = req.body ?? {};
 
-    const validBloodGroups = [
-      "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
-    ];
+    const validBloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
     if (typeof name !== "string" || !name.trim()) {
-      res.status(400).json({
-        success: false,
-        message: "Name is required",
-      });
+      res.status(400).json({ success: false, message: "Name is required" });
       return;
     }
 
     if (name.trim().length > 100) {
-      res.status(400).json({
-        success: false,
-        message: "Name must be 100 characters or fewer",
-      });
+      res.status(400).json({ success: false, message: "Name must be 100 characters or fewer" });
       return;
     }
 
     if (bloodGroup && !validBloodGroups.includes(bloodGroup)) {
-      res.status(400).json({
-        success: false,
-        message: "Invalid blood group",
-      });
+      res.status(400).json({ success: false, message: "Invalid blood group" });
+      return;
+    }
+
+    if (typeof image !== "string" || (image.trim() !== "" && !image.trim().startsWith("https://"))) {
+      res.status(400).json({ success: false, message: "Please provide a valid HTTPS profile image URL" });
       return;
     }
 
     if (
-      typeof image !== "string" ||
-      (image.trim() !== "" && !image.trim().startsWith("https://"))
+      typeof district !== "string" || !district.trim() ||
+      typeof upazila !== "string" || !upazila.trim()
     ) {
-      res.status(400).json({
-        success: false,
-        message: "Please provide a valid HTTPS profile image URL",
-      });
+      res.status(400).json({ success: false, message: "District and upazila are required" });
       return;
     }
 
-    if (
-      typeof district !== "string" ||
-      typeof upazila !== "string" ||
-      !district.trim() ||
-      !upazila.trim()
-    ) {
-      res.status(400).json({
-        success: false,
-        message: "District and upazila are required",
-      });
-      return;
-    }
+    const users = getDB().collection<any>(USERS_COLLECTION);
 
-    const result = await getDB()
-      .collection<ManagedUser>(USERS_COLLECTION)
-      .updateOne(
-        { id: userId },
-        {
-          $set: {
-            name: name.trim(),
-            image: image.trim(),
-            bloodGroup,
-            district: district.trim(),
-            upazila: upazila.trim(),
-            updatedAt: new Date(),
-          },
-        }
-      );
+    const filter = {
+      $or: [
+        { _id: currentUser.id },
+        { id: currentUser.id },
+        { email: currentUser.email },
+      ],
+    };
+
+    const result = await users.updateOne(filter, {
+      $set: {
+        name: name.trim(),
+        image: image.trim(),
+        bloodGroup: bloodGroup || "",
+        district: district.trim(),
+        upazila: upazila.trim(),
+        updatedAt: new Date(),
+      },
+    });
 
     if (result.matchedCount === 0) {
-      res.status(404).json({
-        success: false,
-        message: "Profile not found",
-      });
+      res.status(404).json({ success: false, message: "Profile not found" });
       return;
     }
 
-    const updatedUser = await getDB()
-      .collection<ManagedUser>(USERS_COLLECTION)
-      .findOne(
-        { id: userId },
-        {
-          projection: {
-            _id: 0,
-            id: 1,
-            name: 1,
-            email: 1,
-            image: 1,
-            role: 1,
-            status: 1,
-            bloodGroup: 1,
-            district: 1,
-            upazila: 1,
-          },
-        }
-      );
+    const updatedUser = await users.findOne(filter, {
+      projection: {
+        _id: 0,
+        id: 1,
+        name: 1,
+        email: 1,
+        image: 1,
+        role: 1,
+        status: 1,
+        bloodGroup: 1,
+        district: 1,
+        upazila: 1,
+      },
+    });
 
     res.status(200).json({
       success: true,
@@ -505,7 +476,6 @@ export async function updateMyProfile(req: Request, res: Response) {
     });
   } catch (error) {
     console.error("Update my profile error:", error);
-
     res.status(500).json({
       success: false,
       message: "Failed to update your profile",
