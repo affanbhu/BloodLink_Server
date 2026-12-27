@@ -6,7 +6,7 @@ import { getMongoClient } from "./db.js";
 const mongoClient = getMongoClient();
 
 export const auth = betterAuth({
-  database: mongodbAdapter(mongoClient.db(), {
+  database: mongodbAdapter(mongoClient.db("bloodlink"), {
     client: mongoClient,
   }),
 

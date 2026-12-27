@@ -16,7 +16,7 @@ export async function connectDB(): Promise<Db> {
   try {
     await client.connect();
 
-    database = client.db();
+    database = client.db("bloodlink");
 
     await database.command({ ping: 1 });
 
