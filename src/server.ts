@@ -8,6 +8,7 @@ import donationRequestRoutes from "./modules/donation-requests/donation-request.
 import userRoutes from "./modules/users/user.routes.js";
 import contactRoutes from "./modules/contact/contact.routes.js";
 import fundingRoutes from "./modules/funding/funding.routes.js";
+import chatbotRoutes from "./modules/chatbot/chatbot.routes.js";
 
 const app = express();
 
@@ -29,6 +30,7 @@ app.use("/api/donation-requests", donationRequestRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/funding", fundingRoutes);
+app.use("/api/chatbot", chatbotRoutes);
 
 app.get("/", (_req, res) => {
   res.status(200).json({
