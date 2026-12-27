@@ -187,10 +187,19 @@ export async function initiateFunding(req: Request, res: Response) {
 
 export async function getMyFunding(_req: Request, res: Response) {
   try {
+    const user = res.locals.user as { id: string };
+
+    if (!user?.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Please sign in to view your contributions.",
+      });
+    }
+
     const records = await getDB()
       .collection<Funding>(FUNDING_COLLECTION)
       .find(
-        {},
+        { userId: user.id },
         {
           projection: {
             _id: 0,
