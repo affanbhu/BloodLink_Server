@@ -58,3 +58,22 @@ export function requireAdmin(
 
   next();
 }
+
+export function requireAdminOrVolunteer(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  const user = res.locals.user as { role?: string } | undefined;
+  const role = user?.role?.toLowerCase();
+
+  if (role !== "admin" && role !== "volunteer") {
+    res.status(403).json({
+      success: false,
+      message: "Admin or volunteer access required",
+    });
+    return;
+  }
+
+  next();
+}

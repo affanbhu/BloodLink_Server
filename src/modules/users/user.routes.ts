@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   requireAuth,
   requireAdmin,
+  requireAdminOrVolunteer,
 } from "../../middlewares/auth.middleware.js";
 
 import {
@@ -23,13 +24,18 @@ router.get("/search-donors", searchDonors);
 router.get("/me", requireAuth, getMyProfile);
 router.patch("/me", requireAuth, updateMyProfile);
 
+// Admin and volunteer: read-only dashboard statistics
+router.get(
+  "/admin/stats",
+  requireAuth,
+  requireAdminOrVolunteer,
+  getAdminDashboardStats
+);
+
 // Admin-only routes
 router.use(requireAuth, requireAdmin);
 
-// Admin dashboard statistics
-router.get("/admin/stats", getAdminDashboardStats);
-
-// List and search users
+// List and manage users
 router.get("/", getAllUsers);
 
 // Change user role

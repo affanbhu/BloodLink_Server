@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   requireAuth,
   requireAdmin,
+  requireAdminOrVolunteer,
 } from "../../middlewares/auth.middleware.js";
 
 import {
@@ -21,11 +22,11 @@ import {
 const router = Router();
 
 // Admin routes
-router.get("/admin/all", requireAuth, requireAdmin, getAllDonationRequests);
+router.get("/admin/all", requireAuth, requireAdminOrVolunteer, getAllDonationRequests);
 router.patch(
   "/admin/:id/status",
   requireAuth,
-  requireAdmin,
+  requireAdminOrVolunteer,
   adminUpdateDonationRequestStatus
 );
 router.delete(
