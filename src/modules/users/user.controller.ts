@@ -336,25 +336,27 @@ export async function getMyProfile(_req: Request, res: Response) {
     const currentUser = res.locals.user as { id: string };
     const userId = currentUser.id;
 
-    const user = await getDB()
-      .collection<ManagedUser>(USERS_COLLECTION)
-      .findOne(
-        { id: userId },
-        {
-          projection: {
-            _id: 0,
-            id: 1,
-            name: 1,
-            email: 1,
-            image: 1,
-            role: 1,
-            status: 1,
-            bloodGroup: 1,
-            district: 1,
-            upazila: 1,
-          },
-        }
-      );
+    const users = getDB().collection<ManagedUser & { _id?: string }>(
+      USERS_COLLECTION
+    );
+
+    const user = await users.findOne(
+      { $or: [{ _id: userId }, { id: userId }] },
+      {
+        projection: {
+          _id: 0,
+          id: 1,
+          name: 1,
+          email: 1,
+          image: 1,
+          role: 1,
+          status: 1,
+          bloodGroup: 1,
+          district: 1,
+          upazila: 1,
+        },
+      }
+    );
 
     if (!user) {
       res.status(404).json({
@@ -364,21 +366,15 @@ export async function getMyProfile(_req: Request, res: Response) {
       return;
     }
 
-    res.status(200).json({
-      success: true,
-      data: user,
-    });
+    res.status(200).json({ success: true, data: user });
   } catch (error) {
     console.error("Get my profile error:", error);
-
     res.status(500).json({
       success: false,
-      message: "Failed to retrieve your profile",
+      message: "Failed to retrieve profile",
     });
   }
 }
-
-// Update only the editable fields of the currently authenticated user
 export async function updateMyProfile(req: Request, res: Response) {
   try {
     const currentUser = res.locals.user as { id: string };
